@@ -1602,6 +1602,57 @@ code {
   box-shadow: inset 0 0 0 6px var(--ok);
 }
 
+/* ----- Micro-interactions & polish ----- */
+
+/* Tactile press feedback on actions */
+.btn:active:not(:disabled),
+.mini-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Cards read as live surfaces on hover (without implying they're clickable) */
+.stat-card,
+.module-card {
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.stat-card:hover,
+.module-card:hover {
+  border-color: var(--brand-line);
+}
+
+/* The primary action gets a touch more lift on hover */
+.btn--primary:hover:not(:disabled) {
+  box-shadow: 0 2px 4px rgba(22, 32, 46, 0.14), 0 12px 24px -10px rgba(47, 84, 235, 0.7);
+}
+
+/* A Test that failed surfaces itself instead of staying silent */
+.mini-action--failed {
+  color: var(--risk);
+  border-color: rgba(214, 72, 90, 0.4);
+}
+
+.mini-action--failed:hover:not(:disabled) {
+  border-color: var(--risk);
+  background: var(--risk-soft);
+}
+
+/* Modal card entrance (disabled under reduced-motion via the global rule) */
+.modal-card {
+  animation: modal-pop 160ms ease;
+}
+
+.modal-card:focus-visible {
+  outline: none;
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
 /* ----- Focus ----- */
 
 a:focus-visible,

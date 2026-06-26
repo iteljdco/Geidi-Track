@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 // Shape returned by GET /api/instances. Never includes a token - the registry
@@ -155,6 +155,18 @@ export default function ControlPlanePage() {
   const [health, setHealth] = useState<Record<string, HealthState>>({});
   const [tests, setTests] = useState<Record<string, TestEdaState>>({});
   const [edaDialog, setEdaDialog] = useState<EdaDialog | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Modal: close on Escape and move focus into the dialog when it opens.
+  useEffect(() => {
+    if (!edaDialog) return;
+    dialogRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEdaDialog(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [edaDialog]);
 
   useEffect(() => {
     let active = true;
@@ -357,12 +369,17 @@ export default function ControlPlanePage() {
                       <span role="cell">{displayUrl(inst.webBaseUrl || inst.apiBaseUrl)}</span>
                       <span role="cell">
                         <button
-                          className="mini-action"
+                          className={`mini-action${testState.status === "error" ? " mini-action--failed" : ""}`}
                           type="button"
                           disabled={testState.status === "testing"}
+                          title={testState.status === "error" ? testState.message : undefined}
                           onClick={() => onTestEda(inst)}
                         >
-                          {testState.status === "testing" ? "Testing" : "Test"}
+                          {testState.status === "testing"
+                            ? "Testing"
+                            : testState.status === "error"
+                              ? "Retry"
+                              : "Test"}
                         </button>
                       </span>
                     </div>
@@ -447,8 +464,16 @@ export default function ControlPlanePage() {
       )}
 
       {edaDialog && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="eda-dialog-title">
+        <div className="modal-backdrop" role="presentation" onClick={() => setEdaDialog(null)}>
+          <div
+            ref={dialogRef}
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="eda-dialog-title"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-status-icon" aria-hidden="true" />
             <div>
               <p className="eyebrow">EDA test complete</p>
