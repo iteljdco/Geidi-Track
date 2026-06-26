@@ -1,0 +1,29 @@
+# Secrets — never commit
+**/.env
+**/.env.local
+.env
+docker/.env
+**/*.local.txt
+ADMIN-CREDENTIALS.local.txt
+.claude/
+settings.local.json
+
+
+# Build / deps / local DBs
+**/node_modules/
+**/.next/
+**/dev.db
+**/dev.db-journal
+**/test.db
+**/dist/
+
+# SDD scratch (progress ledger lives here; git-ignored)
+.superpowers/
+
+# TS incremental build info
+**/*.tsbuildinfo
+
+# Next.js generated type shim (regenerated on every build)
+**/next-env.d.ts
+
+

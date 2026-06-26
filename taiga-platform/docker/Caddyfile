@@ -1,0 +1,15 @@
+# Production TLS reverse proxy for the cloud lift.
+# Caddy terminates HTTPS (auto Let's Encrypt for $CADDY_DOMAIN, auto-renew),
+# redirects HTTP->HTTPS, proxies HTTP/1.1 + websockets to the nginx gateway over
+# the compose network, and serves HTTP/3. $CADDY_DOMAIN / $ACME_EMAIL come from
+# the environment (set in .env). Single instance now; the multi-tenant fleet
+# (*.taiga.geidi.com wildcard) is a Control-Plane-era concern.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$CADDY_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy taiga-gateway:80
+}

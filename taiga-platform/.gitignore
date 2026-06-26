@@ -1,0 +1,7 @@
+# Local secrets — never commit
+.env
+docker/.env
+
+# Local admin / credential dumps (Phase-0 convenience files)
+*.local.txt
+ADMIN-CREDENTIALS.local.txt

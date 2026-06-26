@@ -1,0 +1,40 @@
+# =============================================================================
+# Production overlay — cloud lift (single Linux VM).
+# Adds Caddy in front of the nginx gateway for automatic HTTPS (Let's Encrypt).
+# Run WITH the base file and an explicit prod env file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d
+#
+# Because an explicit -f is passed, docker-compose.override.yml is NOT auto-loaded.
+#
+# EXPOSURE (read carefully): the base taiga-gateway still binds :9000 on the host.
+# In the cloud, the VM security group / firewall MUST allow ONLY 22, 80, 443
+# inbound and MUST NOT expose 9000 to the internet. Caddy reaches the gateway
+# over the compose network, not via the published port. (Defense-in-depth
+# follow-up: move the :9000 publish into docker-compose.override.yml so prod
+# never binds it at all — tracked in the runbook.)
+# =============================================================================
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      CADDY_DOMAIN: "${CADDY_DOMAIN}"
+      ACME_EMAIL: "${ACME_EMAIL}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - taiga
+    depends_on:
+      - taiga-gateway
+
+volumes:
+  caddy-data:
+  caddy-config:

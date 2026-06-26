@@ -1,0 +1,13 @@
+# Normalize line endings so a Windows checkout cannot corrupt shell scripts
+# that get executed inside Linux containers (CRLF in a .sh = "bad interpreter").
+* text=auto
+
+# Shell scripts MUST be LF, always — even when checked out on Windows.
+*.sh text eol=lf
+
+# Container/runtime files that are consumed by Linux tooling — force LF.
+*.conf text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+.env.example text eol=lf
