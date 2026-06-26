@@ -1,0 +1,46 @@
+# =============================================================================
+# Docker build-context ignore for the geidi-track image.
+# The build context is THIS directory (GEIDI-TAIGA/) because geidi-track depends
+# on ../eda-adapter via a file: dependency consumed as TypeScript source. Keep
+# the context lean and — critically — secret-free (compose injects env at run).
+# =============================================================================
+
+# Dependencies & build output (reinstalled/rebuilt inside the image)
+**/node_modules
+**/.next
+**/dist
+**/build
+
+# Secrets / local env — NEVER ship into the image
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.docker.example
+
+# Local SQLite databases & Prisma local artifacts (seed.db is built in-image)
+**/*.db
+**/*.db-journal
+**/prisma/seed.db
+
+# Not needed to build the geidi-track image
+taiga-platform
+**/docs
+**/tests
+**/test
+**/README.md
+**/*.md
+**/tsconfig.tsbuildinfo
+**/coverage
+**/vitest.config.ts
+**/vitest.setup.ts
+
+# Docker + VCS + editor noise
+**/Dockerfile
+**/docker-compose*.yml
+**/.dockerignore
+**/.git
+**/.gitignore
+**/*.log
+**/.DS_Store
+**/.vscode
+**/.idea

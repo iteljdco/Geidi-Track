@@ -1,0 +1,47 @@
+# =============================================================================
+# geidi-track (Control Plane) — runs as a container ALONGSIDE Taiga.
+#
+# Joins the EXISTING Taiga compose network (docker_taiga) so the Control Plane
+# can reach the Taiga gateway by service name. Taiga's own compose is NOT
+# touched by this file.
+#
+# First run:
+#     cp .env.docker.example .env.docker      # fill in real values; never commit
+#     docker compose up -d --build
+#
+# Note: the build context is the GEIDI-TAIGA/ parent dir so the eda-adapter
+# (a file: dependency) is included.
+# =============================================================================
+
+services:
+  geidi-track:
+    build:
+      context: ..                      # GEIDI-TAIGA/ — includes eda-adapter
+      dockerfile: geidi-track/Dockerfile
+    image: geidi-track:local
+    container_name: geidi-track
+    restart: unless-stopped
+    # Secrets live ONLY in this env file — never baked into the image.
+    env_file:
+      - .env.docker
+    environment:
+      # The RegistryResolver self-call hits this process; 127.0.0.1 inside the
+      # container is the same Next server.
+      GEIDI_CP_BASE_URL: "http://127.0.0.1:3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persistent SQLite DB. Survives container/image rebuilds.
+      - geidi-track-data:/data
+    networks:
+      - taiga
+
+volumes:
+  geidi-track-data:
+
+networks:
+  # Reuse the network created by the Taiga compose project (project dir "docker"
+  # -> network "docker_taiga"). External so this file never recreates it.
+  taiga:
+    external: true
+    name: docker_taiga

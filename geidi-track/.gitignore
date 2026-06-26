@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules/
+.next/
+dist/
+build/
+
+# Local SQLite databases & Prisma build artifacts
+*.db
+*.db-journal
+prisma/seed.db
+
+# Secrets / local env — only *.example is tracked
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Caches & noise
+tsconfig.tsbuildinfo
+coverage/
+*.log
+.DS_Store

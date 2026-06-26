@@ -191,6 +191,44 @@ curl -s -H "Authorization: Application <TOKEN>" \
 
 ---
 
+## Run as a container
+
+Geidi Track can run as a container alongside the Taiga stack instead of via
+`npm run dev`. Compose joins the existing Taiga network (`docker_taiga`).
+
+1. Provide secrets in **`geidi-track/.env.docker`** (gitignored — copy the
+   template and fill in the real bot token):
+
+   ```bash
+   cd geidi-track
+   cp .env.docker.example .env.docker   # set EDA_BOT_APP_TOKEN
+   ```
+
+2. Build and start:
+
+   ```bash
+   docker compose up -d                 # in geidi-track/
+   ```
+
+3. Verify (the SQLite schema is seeded into the data volume on first boot):
+
+   ```
+   http://127.0.0.1:3000/                # dashboard → 200
+   http://127.0.0.1:3000/api/instances   # → 200, [] on a fresh volume
+   ```
+
+> **Taiga URLs must be reachable from inside Docker.** When registering an
+> instance for the containerized app, use the Taiga **service name**, not
+> `localhost` — e.g. `apiBaseUrl: http://taiga-gateway/api/v1` (and
+> `webBaseUrl: http://taiga-gateway`) instead of `http://localhost:9000/...`.
+> `localhost` inside the container points at the container itself, not Taiga.
+
+> **Secrets are runtime env only.** They are injected from `.env.docker` via
+> compose `env_file` and are **never baked into the image** (`.env*` is excluded
+> by `.dockerignore`).
+
+---
+
 ## Demo script (90 seconds)
 
 1. `docker compose up -d` in `taiga-platform/docker`; `npm run dev` in `geidi-track`.
