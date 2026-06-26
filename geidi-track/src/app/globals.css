@@ -1602,6 +1602,102 @@ code {
   box-shadow: inset 0 0 0 6px var(--ok);
 }
 
+/* ----- Local provisioning panel ----- */
+
+.provision-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.provision-lead {
+  max-width: 52rem;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.provision-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.provision-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.provision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+@media (max-width: 880px) {
+  .provision-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .provision-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.provision-result {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.provision-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.provision-field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.provision-field dt {
+  color: var(--ink-3);
+  font-size: var(--label);
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.provision-field dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provision-latency {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .provision-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ----- Micro-interactions & polish ----- */
 
 /* Tactile press feedback on actions */

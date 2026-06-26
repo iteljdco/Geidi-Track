@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ProvisionLocalButton from "@/components/ProvisionLocalButton";
 
 const provisioningBars = [28, 42, 64, 48, 72, 58, 82, 68];
 
@@ -67,6 +68,14 @@ export default function AdminDashboardPage() {
             <span>Fleet Alerts</span>
           </div>
         </article>
+      </section>
+
+      <section className="panel panel--wide provision-panel" aria-labelledby="provision-title">
+        <div className="panel-header">
+          <h2 id="provision-title">Local Provisioning</h2>
+          <span>New isolated client instance</span>
+        </div>
+        <ProvisionLocalButton />
       </section>
 
       <section className="admin-grid">

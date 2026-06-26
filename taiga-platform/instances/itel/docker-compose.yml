@@ -1,0 +1,175 @@
+# =============================================================================
+# ISOLATED per-client Taiga stack (local provisioning template).
+# -----------------------------------------------------------------------------
+# Derived from the canonical taiga-platform/docker/docker-compose.yml, with two
+# deliberate differences for instance-per-client isolation:
+#   1. Own database: a local postgres:16 service (taiga-db) per stack, NOT the
+#      shared managed Supabase. Each client gets a fully isolated DB + users.
+#   2. Own host port: the gateway publishes ${TAIGA_HOST_PORT}:80 (unique per
+#      client) instead of the fixed 9000.
+#
+# Isolation is completed by COMPOSE_PROJECT_NAME (set in the generated .env),
+# which namespaces containers, networks, and volumes per client. Only the
+# gateway port is published, so the single per-client port is the only host
+# surface that must be unique.
+#
+# Every value comes from the generated .env (never committed). Local only.
+# =============================================================================
+
+x-environment:
+  &default-back-environment
+  POSTGRES_DB: "${POSTGRES_DB}"
+  POSTGRES_USER: "${POSTGRES_USER}"
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+  POSTGRES_HOST: "${POSTGRES_HOST}"
+  POSTGRES_PORT: "${POSTGRES_PORT}"
+  TAIGA_SECRET_KEY: "${TAIGA_SECRET_KEY}"
+  TAIGA_SITES_SCHEME: "${TAIGA_SCHEME}"
+  TAIGA_SITES_DOMAIN: "${TAIGA_DOMAIN}"
+  TAIGA_SUBPATH: "${SUBPATH}"
+  PUBLIC_REGISTER_ENABLED: "${PUBLIC_REGISTER_ENABLED}"
+  EMAIL_BACKEND: "django.core.mail.backends.${EMAIL_BACKEND}.EmailBackend"
+  DEFAULT_FROM_EMAIL: "${EMAIL_DEFAULT_FROM}"
+  EMAIL_USE_TLS: "${EMAIL_USE_TLS}"
+  EMAIL_USE_SSL: "${EMAIL_USE_SSL}"
+  EMAIL_HOST: "${EMAIL_HOST}"
+  EMAIL_PORT: "${EMAIL_PORT}"
+  EMAIL_HOST_USER: "${EMAIL_HOST_USER}"
+  EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD}"
+  RABBITMQ_USER: "${RABBITMQ_USER}"
+  RABBITMQ_PASS: "${RABBITMQ_PASS}"
+  TAIGA_ASYNC_RABBITMQ_HOST: "taiga-rabbitmq"
+  TAIGA_EVENTS_RABBITMQ_HOST: "taiga-rabbitmq"
+  CELERY_BROKER_URL: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@taiga-rabbitmq:5672/${RABBITMQ_VHOST}"
+  ENABLE_TELEMETRY: "${ENABLE_TELEMETRY}"
+
+x-volumes:
+  &default-back-volumes
+  - taiga-static-data:/taiga-back/static
+  - taiga-media-data:/taiga-back/media
+
+services:
+  # ---- Own database (local, per-client) ----------------------------------
+  taiga-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - taiga-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - taiga
+
+  taiga-rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "${RABBITMQ_ERLANG_COOKIE}"
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASS}"
+      RABBITMQ_DEFAULT_VHOST: "${RABBITMQ_VHOST}"
+    hostname: "taiga-rabbitmq"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - taiga-rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    networks:
+      - taiga
+
+  taiga-back:
+    image: taigaio/taiga-back:6.9.0
+    environment: *default-back-environment
+    volumes: *default-back-volumes
+    restart: unless-stopped
+    networks:
+      - taiga
+    depends_on:
+      taiga-db:
+        condition: service_healthy
+      taiga-rabbitmq:
+        condition: service_started
+
+  taiga-async:
+    image: taigaio/taiga-back:6.9.0
+    entrypoint: ["/taiga-back/docker/async_entrypoint.sh"]
+    environment: *default-back-environment
+    volumes: *default-back-volumes
+    restart: unless-stopped
+    networks:
+      - taiga
+    depends_on:
+      taiga-db:
+        condition: service_healthy
+      taiga-rabbitmq:
+        condition: service_started
+
+  taiga-front:
+    image: taigaio/taiga-front:6.9.0
+    environment:
+      TAIGA_URL: "${TAIGA_SCHEME}://${TAIGA_DOMAIN}"
+      TAIGA_WEBSOCKETS_URL: "${WEBSOCKETS_SCHEME}://${TAIGA_DOMAIN}"
+      TAIGA_SUBPATH: "${SUBPATH}"
+      PUBLIC_REGISTER_ENABLED: "${PUBLIC_REGISTER_ENABLED}"
+    restart: unless-stopped
+    networks:
+      - taiga
+
+  taiga-events:
+    image: taigaio/taiga-events:6.9.0
+    environment:
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASS: "${RABBITMQ_PASS}"
+      RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
+      TAIGA_EVENTS_RABBITMQ_HOST: "taiga-rabbitmq"
+      TAIGA_SECRET_KEY: "${TAIGA_SECRET_KEY}"
+    restart: unless-stopped
+    networks:
+      - taiga
+    depends_on:
+      taiga-rabbitmq:
+        condition: service_started
+
+  taiga-protected:
+    image: taigaio/taiga-protected:6.9.0
+    environment:
+      MAX_AGE: "${ATTACHMENTS_MAX_AGE}"
+      SECRET_KEY: "${TAIGA_SECRET_KEY}"
+    restart: unless-stopped
+    networks:
+      - taiga
+
+  # ---- Gateway — the ONLY host-published surface, on a per-client port ----
+  taiga-gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "${TAIGA_HOST_PORT}:80"
+    volumes:
+      - ./taiga-gateway/taiga.conf:/etc/nginx/conf.d/default.conf:ro
+      - taiga-static-data:/taiga/static
+      - taiga-media-data:/taiga/media
+    restart: unless-stopped
+    networks:
+      - taiga
+    depends_on:
+      - taiga-front
+      - taiga-back
+      - taiga-events
+
+volumes:
+  taiga-db-data:
+  taiga-static-data:
+  taiga-media-data:
+  taiga-rabbitmq-data:
+
+networks:
+  taiga:
